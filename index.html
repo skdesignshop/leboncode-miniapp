@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Secure Contact</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+body{
+margin:0;
+background:#020202;
+color:#39ff14;
+font-family:monospace;
+overflow:hidden;
+text-align:center;
+}
+
+/* MATRIX BG */
+canvas{position:fixed;z-index:-1}
+
+/* APP CONTAINER */
+.app{
+padding:15px;
+max-width:500px;
+margin:auto;
+}
+
+/* LOGO */
+#logo{
+width:170px;
+margin-top:10px;
+filter:drop-shadow(0 0 25px #39ff14);
+}
+
+/* PROFILE */
+#profile{
+display:flex;
+align-items:center;
+justify-content:center;
+gap:12px;
+margin-top:10px;
+}
+
+#profile img{
+width:65px;height:65px;border-radius:50%;
+border:2px solid #39ff14;
+}
+
+.username{font-size:20px}
+.handle{opacity:.7;font-size:16px}
+
+/* LEVEL */
+.stats{
+margin-top:10px;
+font-size:18px;
+opacity:.8;
+}
+
+/* BUBBLES ZONE */
+#bubbles{
+position:relative;
+height:230px;
+margin-top:10px;
+}
+
+/* BUBBLE */
+.bubble{
+position:absolute;
+width:65px;height:65px;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:26px;
+font-weight:bold;
+color:#000;
+cursor:pointer;
+animation:float 7s linear;
+box-shadow:0 0 15px rgba(255,255,255,.3);
+transition:.2s;
+}
+
+.bubble:active{transform:scale(.7)}
+
+/* INPUT */
+input{
+width:92%;
+padding:15px;
+margin-top:10px;
+background:#000;
+border:2px solid #39ff14;
+border-radius:12px;
+color:#39ff14;
+font-size:18px;
+}
+
+/* BUTTONS */
+.btn{
+width:92%;
+padding:16px;
+margin-top:10px;
+border-radius:14px;
+font-size:19px;
+border:none;
+cursor:pointer;
+transition:.3s;
+}
+
+.validate{
+background:#39ff14;
+color:#000;
+}
+
+.validate:active{transform:scale(.95)}
+
+.contact{
+background:#0088cc;
+color:white;
+display:none;
+}
+
+#result{
+margin-top:10px;
+min-height:30px;
+}
+
+@keyframes float{
+from{transform:translateY(250px)}
+to{transform:translateY(-250px)}
+}
+</style>
+</head>
+
+<body>
+<canvas id="matrix"></canvas>
+
+<div class="app">
+
+<img id="logo" src="https://i.postimg.cc/fyKJrFxf/E94EE8F1-B46F-4166-9C47-A168D90C4985.png">
+
+<h2>🔐 SECURE CONTACT</h2>
+
+<div id="profile">
+<img id="avatar">
+<div>
+<div class="username" id="name">Loading...</div>
+<div class="handle" id="handle">@username</div>
+</div>
+</div>
+
+<div class="stats">Trouve le code secret pour débloquer le contact</div>
+
+<div id="bubbles"></div>
+
+<div>Code : <span id="code"></span></div>
+
+<input id="guess" placeholder="Entrer le code">
+
+<button class="btn validate" onclick="checkCode()">VALIDER</button>
+
+<button class="btn contact" id="contactBtn">CONTACT TELEGRAM</button>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+/* MATRIX */
+let c=document.getElementById("matrix"),ctx=c.getContext("2d")
+c.height=window.innerHeight;c.width=window.innerWidth
+let letters="01".split(""),fontSize=14,columns=c.width/fontSize,drops=[]
+for(let x=0;x<columns;x++)drops[x]=1
+function draw(){
+ctx.fillStyle="rgba(0,0,0,0.05)"
+ctx.fillRect(0,0,c.width,c.height)
+ctx.fillStyle="#39ff14";ctx.font=fontSize+"px monospace"
+for(let i=0;i<drops.length;i++){
+let text=letters[Math.floor(Math.random()*letters.length)]
+ctx.fillText(text,i*fontSize,drops[i]*fontSize)
+if(drops[i]*fontSize>c.height&&Math.random()>0.975)drops[i]=0
+drops[i]++}}
+setInterval(draw,33)
+
+/* TELEGRAM PROFILE */
+let tg=window.Telegram.WebApp
+let user=tg.initDataUnsafe?.user
+
+if(user){
+document.getElementById("name").innerText=user.first_name
+document.getElementById("handle").innerText="@"+(user.username??"telegram_user")
+
+// avatar fallback sécurisé
+document.getElementById("avatar").src =
+user.username
+? `https://t.me/i/userpic/320/${user.username}.jpg`
+: "https://i.imgur.com/6VBx3io.png"
+}
+
+/* GAME */
+let code=""
+
+function spawnBubble(){
+let bubble=document.createElement("div")
+bubble.className="bubble"
+let num=Math.floor(Math.random()*10)
+bubble.innerText=num
+bubble.style.left=Math.random()*85+"%"
+bubble.style.background=`hsl(${Math.random()*360},80%,65%)`
+
+bubble.onclick=()=>{
+code+=num
+document.getElementById("code").innerText=code
+bubble.style.transform="scale(1.8)"
+bubble.style.opacity="0"
+setTimeout(()=>bubble.remove(),150)
+}
+
+document.getElementById("bubbles").appendChild(bubble)
+setTimeout(()=>bubble.remove(),7000)
+}
+setInterval(spawnBubble,900)
+
+/* VALIDATION */
+function checkCode(){
+let guess=document.getElementById("guess").value
+
+if(guess===code && code.length>=4){
+document.getElementById("result").innerHTML="✅ ACCÈS AUTORISÉ"
+document.getElementById("contactBtn").style.display="block"
+
+// ⚠️ REMPLACE ICI PAR TON USERNAME TELEGRAM
+document.getElementById("contactBtn").onclick=()=>{
+window.open("https://t.me/skleboncode","_blank")
+}
+
+}else{
+document.getElementById("result").innerHTML="❌ Code incorrect"
+}
+}
+</script>
+</body>
+</html>
